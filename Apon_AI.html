@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101629"><title>Apon AI</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#121a2e;--panel2:#19243d;--line:#263552;--text:#f4f7ff;--muted:#aab6cf;--blue:#6d8cff;--cyan:#4bd5e8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0%,#1d2c55 0,transparent 35%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;min-height:100vh}
+.app{max-width:850px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:0 14px env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;gap:10px;padding:14px 2px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#0b1020ee;backdrop-filter:blur(12px);z-index:2}
+.logo{width:44px;height:44px;border-radius:15px;background:linear-gradient(135deg,#6588ff,#42d5dc);display:grid;place-items:center;font-size:24px;font-weight:800;color:#071126}
+.brand{flex:1}.brand h1{font-size:19px;margin:0}.brand p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.tools button,.side button{border:1px solid var(--line);background:#17233b;color:#e8eeff;border-radius:12px;padding:9px 10px;font-size:12px}
+main{flex:1;padding:16px 0 12px}.welcome{background:linear-gradient(145deg,#172442,#111a2c);border:1px solid var(--line);border-radius:20px;padding:18px;margin:2px 0 15px}.welcome h2{font-size:19px;margin:0 0 7px}.welcome p{color:var(--muted);line-height:1.6;margin:0;font-size:13px}.creator{margin-top:10px;color:#91a9ff;font-size:12px}
+.messages{display:flex;flex-direction:column;gap:11px}.msg{max-width:90%;padding:12px 14px;border-radius:17px;line-height:1.6;font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.bot{align-self:flex-start;background:var(--panel2);border:1px solid var(--line);border-bottom-left-radius:5px}.user{align-self:flex-end;background:linear-gradient(135deg,#476de0,#5269c9);border-bottom-right-radius:5px}.stamp{font-size:10px;color:#9eacc7;margin-top:4px}
+.suggestions{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.suggestions button{border:1px solid var(--line);background:#121c31;color:#dce6ff;border-radius:18px;padding:8px 11px;font-size:12px}
+.composer{position:sticky;bottom:0;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 18%)}.entry{display:flex;gap:7px;background:var(--panel);border:1px solid var(--line);padding:7px;border-radius:18px;align-items:flex-end}.entry textarea{flex:1;resize:none;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:9px;max-height:120px;min-height:42px}.entry textarea::placeholder{color:#8795b2}.send{width:44px;height:44px;border:0;border-radius:14px;background:linear-gradient(135deg,var(--blue),var(--cyan));color:#081329;font-size:20px;font-weight:800}
+.hint{text-align:center;color:#7887a5;font-size:10px;margin-top:7px}#status{font-size:11px;color:#9ce8cb;padding:7px 2px;min-height:24px}
+@media(max-width:520px){header{flex-wrap:wrap}.tools{width:100%;justify-content:flex-start}.msg{max-width:95%}}
+</style></head>
+<body><div class="app">
+<header><div class="logo">A</div><div class="brand"><h1>Apon AI</h1><p>তোমার AI সহকারী • নির্মাতা: Apon</p></div>
+<div class="tools"><button id="newChat">＋ নতুন চ্যাট</button><button id="historyBtn">🕘 হিস্ট্রি</button><button id="clearBtn">🗑️ মুছুন</button></div></header>
+<main><section class="welcome"><h2>হ্যালো! আমি Apon AI 🤖</h2><p>আমি তোমার AI সহকারী। বাংলায় প্রশ্ন করো, আমি সাহায্য করার চেষ্টা করব। আগের চ্যাট এই ডিভাইসে সংরক্ষিত থাকবে।</p><div class="creator">✦ Created by Apon</div></section>
+<div id="messages" class="messages" aria-live="polite"></div>
+<div class="suggestions"><button onclick="quick('বাংলায় তোমার পরিচয় দাও')">তোমার পরিচয়</button><button onclick="quick('আজ আমি কী শিখতে পারি?')">কিছু শেখাও</button><button onclick="quick('একটি মজার তথ্য বলো')">মজার তথ্য</button></div>
+<div id="status"></div></main>
+<div class="composer"><div class="entry"><textarea id="prompt" rows="1" placeholder="এখানে মেসেজ লেখো..." aria-label="মেসেজ"></textarea><button id="voiceBtn" class="send" title="ভয়েসে বলো">🎤</button><button class="send" id="send" aria-label="পাঠাও">➤</button></div><div class="hint">Apon AI • বাংলা ও ইংরেজি</div></div></div>
+<script>
+/* নিরাপত্তা: API key কখনো এই HTML/APK-তে বসাবে না। সার্ভারের /api/chat endpoint ব্যবহার করো। */
+const API_ENDPOINT = "/api/chat";
+const messagesEl=document.getElementById('messages'), input=document.getElementById('prompt'), statusEl=document.getElementById('status');
+let chatId=localStorage.getItem('apon_current_chat')||String(Date.now());
+let chats=JSON.parse(localStorage.getItem('apon_chats')||'{}');
+function persist(){localStorage.setItem('apon_chats',JSON.stringify(chats));localStorage.setItem('apon_current_chat',chatId);}
+function current(){if(!chats[chatId])chats[chatId]={title:'নতুন চ্যাট',items:[]};return chats[chatId];}
+function draw(){messagesEl.innerHTML='';const items=current().items;if(!items.length)addBubble('স্বাগতম! 😊 আমি Apon AI। কী জানতে চাও?','bot',false);else items.forEach(m=>addBubble(m.text,m.role,false));}
+function addBubble(text,role,save=true){const el=document.createElement('div');el.className='msg '+role;el.textContent=text;messagesEl.appendChild(el);if(save){current().items.push({text,role,at:Date.now()});if(current().items.length===1)current().title=text.slice(0,32);persist();}el.scrollIntoView({behavior:'smooth',block:'end'});}
+async function send(){const q=input.value.trim();if(!q)return;input.value='';input.style.height='auto';addBubble(q,'user');statusEl.textContent='উত্তর তৈরি হচ্ছে…';const waiting=document.createElement('div');waiting.className='msg bot';waiting.textContent='একটু অপেক্ষা করো…';messagesEl.appendChild(waiting);
+try{const res=await fetch(API_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:q,history:current().items.slice(-16)})});if(!res.ok)throw new Error('API '+res.status);const data=await res.json();waiting.remove();const answer=data.reply||'উত্তর পাওয়া যায়নি।';addBubble(answer,'bot');statusEl.textContent='● সংযুক্ত';}
+catch(err){waiting.remove();addBubble('এখনো AI সার্ভার সংযুক্ত হয়নি। সার্ভার চালু করে /api/chat ঠিকানা সেট করলেই আসল AI উত্তর পাওয়া যাবে।','bot');statusEl.textContent='সার্ভার সংযোগ পাওয়া যায়নি';}}
+function quick(t){input.value=t;send();}
+document.getElementById('send').onclick=send;input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});input.addEventListener('input',()=>{input.style.height='auto';input.style.height=Math.min(input.scrollHeight,120)+'px';});
+document.getElementById('newChat').onclick=()=>{chatId=String(Date.now());persist();draw();statusEl.textContent='নতুন চ্যাট শুরু হয়েছে';};
+document.getElementById('historyBtn').onclick=()=>{const entries=Object.entries(chats).sort((a,b)=>Number(b[0])-Number(a[0]));if(!entries.length){alert('এখনো কোনো চ্যাট নেই');return;}const menu=entries.map(([id,c],i)=>(i+1)+'. '+(c.title||'চ্যাট')).join('\\n');const choice=prompt('পুরোনো চ্যাট খুলতে নম্বর লিখো:\\n'+menu);const n=Number(choice)-1;if(Number.isInteger(n)&&entries[n]){chatId=entries[n][0];persist();draw();}};
+document.getElementById('clearBtn').onclick=()=>{if(confirm('বর্তমান চ্যাটটি মুছে ফেলবে?')){delete chats[chatId];chatId=String(Date.now());persist();draw();statusEl.textContent='বর্তমান চ্যাট মুছে ফেলা হয়েছে';}};
+document.getElementById('voiceBtn').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){statusEl.textContent='এই WebView-তে ভয়েস ইনপুট সমর্থিত নয়।';return;}const rec=new SR();rec.lang='bn-BD';rec.onresult=e=>{input.value=e.results[0][0].transcript;};rec.onerror=()=>statusEl.textContent='ভয়েস ইনপুট কাজ করেনি';rec.start();statusEl.textContent='শুনছি… কথা বলো';};
+function speakLast(){const last=[...current().items].reverse().find(x=>x.role==='bot');if(!last)return;if(!('speechSynthesis'in window)){statusEl.textContent='এই ডিভাইসে উত্তর পড়ে শোনানো সমর্থিত নয়';return;}const u=new SpeechSynthesisUtterance(last.text);u.lang='bn-BD';speechSynthesis.speak(u);}
+draw();
+</script></body></html>
